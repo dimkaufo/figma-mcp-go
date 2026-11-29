@@ -612,7 +612,7 @@ describe("set_text", () => {
     mockNodes["1:1"] = makeText();
     await expect(
       handleWriteModifyRequest(makeRequest("set_text", ["1:1"], {})),
-    ).rejects.toThrow("at least one of text, textTruncation, or maxLines is required");
+    ).rejects.toThrow("at least one of text, textTruncation, maxLines, textAlignHorizontal, textAlignVertical, or textAutoResize is required");
   });
 
   it("rejects non-TEXT nodes", async () => {
@@ -620,6 +620,32 @@ describe("set_text", () => {
     await expect(
       handleWriteModifyRequest(makeRequest("set_text", ["1:1"], { text: "x" })),
     ).rejects.toThrow("not a TEXT node");
+  });
+
+  it("sets alignment and auto-resize without changing characters", async () => {
+    const loaded: any[] = [];
+    (globalThis as any).figma.loadFontAsync = async (f: any) => { loaded.push(f); };
+    mockNodes["1:1"] = makeText({
+      textAlignHorizontal: "LEFT", textAlignVertical: "TOP", textAutoResize: "WIDTH_AND_HEIGHT",
+      getRangeAllFontNames: () => [{ family: "Inter", style: "Regular" }, { family: "Inter", style: "Bold" }],
+    });
+    const res = await handleWriteModifyRequest(makeRequest("set_text", ["1:1"], {
+      textAlignHorizontal: "CENTER", textAlignVertical: "CENTER", textAutoResize: "HEIGHT",
+    }));
+    expect(mockNodes["1:1"].characters).toBe("old");
+    expect(mockNodes["1:1"].textAlignHorizontal).toBe("CENTER");
+    expect(mockNodes["1:1"].textAlignVertical).toBe("CENTER");
+    expect(mockNodes["1:1"].textAutoResize).toBe("HEIGHT");
+    expect(res?.data.textAlignHorizontal).toBe("CENTER");
+    expect(loaded).toHaveLength(2);
+  });
+
+  it("rejects invalid textAlignHorizontal before writing anything", async () => {
+    mockNodes["1:1"] = makeText({ textAlignHorizontal: "LEFT", textAutoResize: "NONE" });
+    await expect(
+      handleWriteModifyRequest(makeRequest("set_text", ["1:1"], { textAutoResize: "HEIGHT", textAlignHorizontal: "MIDDLE" })),
+    ).rejects.toThrow("textAlignHorizontal must be one of LEFT, CENTER, RIGHT, JUSTIFIED");
+    expect(mockNodes["1:1"].textAutoResize).toBe("NONE");
   });
 
   it("can update text and truncation in one call", async () => {

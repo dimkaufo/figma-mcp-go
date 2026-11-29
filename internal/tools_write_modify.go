@@ -9,7 +9,7 @@ import (
 
 func registerWriteModifyTools(s *server.MCPServer, node *Node) {
 	s.AddTool(mcp.NewTool("set_text",
-		mcp.WithDescription("Update the text content and/or truncation behaviour of an existing TEXT node. At least one of text, textTruncation, or maxLines must be provided."),
+		mcp.WithDescription("Update the text content, truncation, alignment and/or resize behaviour of an existing TEXT node. At least one of text, textTruncation, maxLines, textAlignHorizontal, textAlignVertical, or textAutoResize must be provided."),
 		mcp.WithString("nodeId",
 			mcp.Required(),
 			mcp.Description("TEXT node ID in colon format e.g. '4029:12345'"),
@@ -17,6 +17,9 @@ func registerWriteModifyTools(s *server.MCPServer, node *Node) {
 		mcp.WithString("text", mcp.Description("New text content (optional — omit to keep the existing characters)")),
 		mcp.WithString("textTruncation", mcp.Description("Truncation behaviour: 'DISABLED' (no truncation) or 'ENDING' (truncate with an ellipsis)")),
 		mcp.WithNumber("maxLines", mcp.Description("Maximum number of lines before truncation (positive integer). Only applies when textTruncation is 'ENDING'. Pass 0 to clear the cap (interpreted as null).")),
+		mcp.WithString("textAlignHorizontal", mcp.Description("Horizontal alignment: 'LEFT', 'CENTER', 'RIGHT' or 'JUSTIFIED'")),
+		mcp.WithString("textAlignVertical", mcp.Description("Vertical alignment within the text box: 'TOP', 'CENTER' or 'BOTTOM'")),
+		mcp.WithString("textAutoResize", mcp.Description("Resize behaviour: 'NONE' (fixed box), 'WIDTH_AND_HEIGHT' (hug), 'HEIGHT' (fixed width, wraps) or 'TRUNCATE'")),
 	), func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		args := req.GetArguments()
 		nodeID, _ := args["nodeId"].(string)
@@ -26,6 +29,11 @@ func registerWriteModifyTools(s *server.MCPServer, node *Node) {
 		}
 		if tt, ok := args["textTruncation"].(string); ok && tt != "" {
 			params["textTruncation"] = tt
+		}
+		for _, key := range textLayoutKeys {
+			if v, ok := args[key].(string); ok && v != "" {
+				params[key] = v
+			}
 		}
 		if ml, ok := args["maxLines"].(float64); ok {
 			if ml == 0 {

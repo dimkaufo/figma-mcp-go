@@ -1,5 +1,5 @@
 import { getBounds } from "./serializers";
-import { makeSolidPaint, getParentNode, applyAutoLayout } from "./write-helpers";
+import { makeSolidPaint, getParentNode, applyAutoLayout, hasTextLayout, loadTextNodeFonts, applyTextLayout } from "./write-helpers";
 
 export const handleWriteModifyRequest = async (request: any) => {
   switch (request.type) {
@@ -10,19 +10,16 @@ export const handleWriteModifyRequest = async (request: any) => {
       const hasText = typeof p.text === "string";
       const hasTruncation = p.textTruncation !== undefined;
       const hasMaxLines = p.maxLines !== undefined;
-      if (!hasText && !hasTruncation && !hasMaxLines) {
-        throw new Error("at least one of text, textTruncation, or maxLines is required");
+      const hasLayout = hasTextLayout(p);
+      if (!hasText && !hasTruncation && !hasMaxLines && !hasLayout) {
+        throw new Error("at least one of text, textTruncation, maxLines, textAlignHorizontal, textAlignVertical, or textAutoResize is required");
       }
       const node = await figma.getNodeByIdAsync(nodeId) as any;
       if (!node) throw new Error(`Node not found: ${nodeId}`);
       if (node.type !== "TEXT") throw new Error(`Node ${nodeId} is not a TEXT node`);
-      if (hasText) {
-        const fontName = typeof node.fontName === "symbol"
-          ? { family: "Inter", style: "Regular" }
-          : node.fontName;
-        await figma.loadFontAsync(fontName);
-        node.characters = p.text;
-      }
+      if (hasText || hasLayout) await loadTextNodeFonts(node);
+      if (hasText) node.characters = p.text;
+      if (hasLayout) applyTextLayout(node, p);
       if (hasTruncation) {
         if (p.textTruncation !== "DISABLED" && p.textTruncation !== "ENDING") {
           throw new Error(`textTruncation must be 'DISABLED' or 'ENDING', got: ${p.textTruncation}`);
@@ -50,6 +47,9 @@ export const handleWriteModifyRequest = async (request: any) => {
           characters: node.characters,
           textTruncation: node.textTruncation,
           maxLines: node.maxLines,
+          textAlignHorizontal: node.textAlignHorizontal,
+          textAlignVertical: node.textAlignVertical,
+          textAutoResize: node.textAutoResize,
         },
       };
     }

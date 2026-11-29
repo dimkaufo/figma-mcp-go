@@ -1,5 +1,5 @@
 import { getBounds } from "./serializers";
-import { makeSolidPaint, getParentNode, base64ToBytes, applyAutoLayout } from "./write-helpers";
+import { makeSolidPaint, getParentNode, base64ToBytes, applyAutoLayout, applyTextLayout } from "./write-helpers";
 
 export const handleWriteCreateRequest = async (request: any) => {
   switch (request.type) {
@@ -90,6 +90,11 @@ export const handleWriteCreateRequest = async (request: any) => {
           textNode.maxLines = null;
         }
       }
+      if (p.width != null) {
+        textNode.textAutoResize = "HEIGHT";
+        textNode.resize(Number(p.width), textNode.height);
+      }
+      applyTextLayout(textNode, p);
       (parent as any).appendChild(textNode);
       figma.commitUndo();
       return {

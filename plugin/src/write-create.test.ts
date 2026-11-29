@@ -323,3 +323,37 @@ describe("create_instance", () => {
     expect(res?.data.name).toBe("Renamed");
   });
 });
+
+// ── create_text ───────────────────────────────────────────────────────────────
+
+describe("create_text", () => {
+  let created: any;
+  beforeEach(() => {
+    created = undefined;
+    (globalThis as any).figma.loadFontAsync = async () => {};
+    (globalThis as any).figma.createText = () => {
+      created = {
+        id: "3:1", name: "", type: "TEXT", x: 0, y: 0, width: 40, height: 20,
+        textAutoResize: "WIDTH_AND_HEIGHT", textAlignHorizontal: "LEFT",
+        absoluteBoundingBox: null,
+        resize(w: number, h: number) { this.width = w; this.height = h; },
+      };
+      return created;
+    };
+  });
+
+  it("creates fixed-width centred text", async () => {
+    await handleWriteCreateRequest(makeRequest("create_text", [], {
+      text: "Nothing here yet", width: 240, textAlignHorizontal: "CENTER",
+    }));
+    expect(created.width).toBe(240);
+    expect(created.textAutoResize).toBe("HEIGHT");
+    expect(created.textAlignHorizontal).toBe("CENTER");
+  });
+
+  it("rejects invalid textAutoResize", async () => {
+    await expect(
+      handleWriteCreateRequest(makeRequest("create_text", [], { text: "x", textAutoResize: "AUTO" })),
+    ).rejects.toThrow("textAutoResize must be one of");
+  });
+});

@@ -109,7 +109,7 @@ codex mcp add figma-mcp-go -- npx -y @vkhanhqui/figma-mcp-go@latest
 | `create_frame` | Create a frame with optional auto-layout, fill, and parent |
 | `create_rectangle` | Create a rectangle with optional fill and corner radius |
 | `create_ellipse` | Create an ellipse or circle |
-| `create_text` | Create a text node (font loaded automatically) |
+| `create_text` | Create a text node (font loaded automatically); optional fixed width, alignment, auto-resize |
 | `import_image` | Decode base64 image and place it as a rectangle fill |
 | `create_component` | Convert an existing FRAME node into a reusable component |
 | `create_instance` | Create a linked INSTANCE of a COMPONENT or COMPONENT_SET (in-file or imported via library key). Stays linked to the main component, unlike `clone_node` |
@@ -119,7 +119,7 @@ codex mcp add figma-mcp-go -- npx -y @vkhanhqui/figma-mcp-go@latest
 
 | Tool | Description |
 |------|-------------|
-| `set_text` | Update text content of an existing TEXT node |
+| `set_text` | Update text content, truncation, alignment (`textAlignHorizontal`/`Vertical`) or `textAutoResize` of a TEXT node |
 | `set_fills` | Set solid fill color (hex) on a node |
 | `set_strokes` | Set solid stroke color and weight on a node |
 | `set_opacity` | Set opacity of one or more nodes (0 = transparent, 1 = opaque) |

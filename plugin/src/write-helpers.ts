@@ -69,3 +69,37 @@ export const base64ToBytes = (b64: string) => {
   }
   return bytes;
 };
+
+const TEXT_LAYOUT_ENUMS: Record<string, string[]> = {
+  textAlignHorizontal: ["LEFT", "CENTER", "RIGHT", "JUSTIFIED"],
+  textAlignVertical: ["TOP", "CENTER", "BOTTOM"],
+  textAutoResize: ["NONE", "WIDTH_AND_HEIGHT", "HEIGHT", "TRUNCATE"],
+};
+
+export const TEXT_LAYOUT_KEYS = Object.keys(TEXT_LAYOUT_ENUMS);
+
+export const hasTextLayout = (p: any) => TEXT_LAYOUT_KEYS.some((k) => p[k] !== undefined);
+
+// Loads every font the node uses; Figma rejects layout/character writes otherwise.
+export const loadTextNodeFonts = async (node: any) => {
+  if (node.characters && typeof node.getRangeAllFontNames === "function") {
+    const fonts = node.getRangeAllFontNames(0, node.characters.length) as FontName[];
+    await Promise.all(fonts.map((f) => figma.loadFontAsync(f)));
+    return;
+  }
+  const fontName = typeof node.fontName === "symbol" ? { family: "Inter", style: "Regular" } : node.fontName;
+  await figma.loadFontAsync(fontName);
+};
+
+// Validates then sets textAlignHorizontal / textAlignVertical / textAutoResize. Fonts must be loaded.
+export const applyTextLayout = (node: any, p: any) => {
+  for (const key of TEXT_LAYOUT_KEYS) {
+    if (p[key] === undefined) continue;
+    if (!TEXT_LAYOUT_ENUMS[key].includes(p[key])) {
+      throw new Error(`${key} must be one of ${TEXT_LAYOUT_ENUMS[key].join(", ")}, got: ${p[key]}`);
+    }
+  }
+  for (const key of TEXT_LAYOUT_KEYS) {
+    if (p[key] !== undefined) node[key] = p[key];
+  }
+};

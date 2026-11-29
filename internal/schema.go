@@ -3,6 +3,7 @@ package internal
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -291,6 +292,9 @@ func ValidateRPC(tool string, nodeIDs []string, params map[string]interface{}) s
 		if pid, ok := params["parentId"].(string); ok && pid != "" && !ValidNodeID(pid) {
 			return fmt.Sprintf("parentId must use colon format e.g. 4029:12345, got: %s", pid)
 		}
+		if msg := validateTextLayout(params); msg != "" {
+			return msg
+		}
 
 	case "set_text":
 		if len(nodeIDs) == 0 || nodeIDs[0] == "" {
@@ -302,8 +306,17 @@ func ValidateRPC(tool string, nodeIDs []string, params map[string]interface{}) s
 		_, hasText := params["text"].(string)
 		_, hasTrunc := params["textTruncation"]
 		_, hasMaxLines := params["maxLines"]
-		if !hasText && !hasTrunc && !hasMaxLines {
-			return "at least one of text, textTruncation, or maxLines is required"
+		hasLayout := false
+		for _, key := range textLayoutKeys {
+			if _, ok := params[key]; ok {
+				hasLayout = true
+			}
+		}
+		if !hasText && !hasTrunc && !hasMaxLines && !hasLayout {
+			return "at least one of text, textTruncation, maxLines, textAlignHorizontal, textAlignVertical, or textAutoResize is required"
+		}
+		if msg := validateTextLayout(params); msg != "" {
+			return msg
 		}
 		if tt, ok := params["textTruncation"].(string); ok && tt != "DISABLED" && tt != "ENDING" {
 			return fmt.Sprintf("textTruncation must be 'DISABLED' or 'ENDING', got: %s", tt)
@@ -977,4 +990,28 @@ func validExportFormat(f string) bool {
 		return true
 	}
 	return false
+}
+
+// textLayoutKeys are the TEXT node alignment/resize params shared by create_text and set_text.
+var textLayoutKeys = []string{"textAlignHorizontal", "textAlignVertical", "textAutoResize"}
+
+var textLayoutValues = map[string][]string{
+	"textAlignHorizontal": {"LEFT", "CENTER", "RIGHT", "JUSTIFIED"},
+	"textAlignVertical":   {"TOP", "CENTER", "BOTTOM"},
+	"textAutoResize":      {"NONE", "WIDTH_AND_HEIGHT", "HEIGHT", "TRUNCATE"},
+}
+
+// validateTextLayout rejects alignment/resize values Figma does not accept.
+func validateTextLayout(params map[string]interface{}) string {
+	for _, key := range textLayoutKeys {
+		raw, ok := params[key]
+		if !ok {
+			continue
+		}
+		v, _ := raw.(string)
+		if !slices.Contains(textLayoutValues[key], v) {
+			return fmt.Sprintf("%s must be one of %s, got: %v", key, strings.Join(textLayoutValues[key], ", "), raw)
+		}
+	}
+	return ""
 }

@@ -82,6 +82,10 @@ func registerWriteCreateTools(s *server.MCPServer, node *Node) {
 		mcp.WithString("parentId", mcp.Description("Parent node ID in colon format. Defaults to current page.")),
 		mcp.WithString("textTruncation", mcp.Description("Truncation behaviour: 'DISABLED' (default, no truncation) or 'ENDING' (truncate with an ellipsis)")),
 		mcp.WithNumber("maxLines", mcp.Description("Maximum number of lines before truncation (positive integer). Only applies when textTruncation is 'ENDING'.")),
+		mcp.WithNumber("width", mcp.Description("Fixed box width in pixels; text wraps (textAutoResize 'HEIGHT'). Needed for alignment of multi-line text to show.")),
+		mcp.WithString("textAlignHorizontal", mcp.Description("Horizontal alignment: 'LEFT' (default), 'CENTER', 'RIGHT' or 'JUSTIFIED'")),
+		mcp.WithString("textAlignVertical", mcp.Description("Vertical alignment within the text box: 'TOP' (default), 'CENTER' or 'BOTTOM'")),
+		mcp.WithString("textAutoResize", mcp.Description("Resize behaviour: 'WIDTH_AND_HEIGHT' (default, hug), 'HEIGHT', 'NONE' or 'TRUNCATE'. Overrides the 'HEIGHT' implied by width.")),
 	), func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		params := req.GetArguments()
 		resp, err := node.Send(ctx, "create_text", nil, params)

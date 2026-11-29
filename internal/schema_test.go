@@ -248,6 +248,27 @@ func TestValidateRPC_SetText(t *testing.T) {
 	if msg := ValidateRPC("set_text", []string{"1:1"}, map[string]interface{}{"maxLines": nil}); msg != "" {
 		t.Errorf("unexpected error: %s", msg)
 	}
+	// valid: alignment / resize alone
+	for _, p := range []map[string]interface{}{
+		{"textAlignHorizontal": "CENTER"},
+		{"textAlignVertical": "BOTTOM"},
+		{"textAutoResize": "HEIGHT"},
+	} {
+		if msg := ValidateRPC("set_text", []string{"1:1"}, p); msg != "" {
+			t.Errorf("unexpected error for %v: %s", p, msg)
+		}
+	}
+	// invalid alignment / resize
+	for _, p := range []map[string]interface{}{
+		{"textAlignHorizontal": "MIDDLE"},
+		{"textAlignVertical": "CENTRE"},
+		{"textAutoResize": "AUTO"},
+		{"textAlignHorizontal": 1},
+	} {
+		if msg := ValidateRPC("set_text", []string{"1:1"}, p); msg == "" {
+			t.Errorf("expected error for %v", p)
+		}
+	}
 }
 
 func TestValidateRPC_SetFills(t *testing.T) {
@@ -426,6 +447,12 @@ func TestValidateRPC_CreateText(t *testing.T) {
 	}
 	if msg := ValidateRPC("create_text", nil, map[string]interface{}{"text": "hi"}); msg != "" {
 		t.Errorf("unexpected error: %s", msg)
+	}
+	if msg := ValidateRPC("create_text", nil, map[string]interface{}{"text": "hi", "textAlignHorizontal": "CENTER"}); msg != "" {
+		t.Errorf("unexpected error: %s", msg)
+	}
+	if msg := ValidateRPC("create_text", nil, map[string]interface{}{"text": "hi", "textAlignHorizontal": "MIDDLE"}); msg == "" {
+		t.Error("expected error for invalid textAlignHorizontal")
 	}
 }
 
