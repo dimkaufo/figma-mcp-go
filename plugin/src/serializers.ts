@@ -199,6 +199,8 @@ export const serializeText = async (node: any, base: any) => {
       textAlignHorizontal: isMixed(node.textAlignHorizontal)
         ? "mixed"
         : node.textAlignHorizontal,
+      textAlignVertical: node.textAlignVertical,
+      textAutoResize: node.textAutoResize,
       ...(truncation !== undefined ? { textTruncation: truncation } : {}),
       ...(maxLines !== undefined ? { maxLines } : {}),
     }),

@@ -540,6 +540,24 @@ describe("serializeText", () => {
     expect(result.styles.fontStyle).toBe("mixed");
   });
 
+  it("exports vertical alignment and auto-resize", async () => {
+    const node = {
+      fontName: { family: "Inter", style: "Regular" },
+      fontSize: 14,
+      fontWeight: 400,
+      textDecoration: "NONE",
+      lineHeight: { unit: "AUTO" },
+      letterSpacing: { value: 0, unit: "PIXELS" },
+      textAlignHorizontal: "CENTER",
+      textAlignVertical: "TOP",
+      textAutoResize: "WIDTH_AND_HEIGHT",
+      characters: "hello",
+    };
+    const result = await serializeText(node, makeBase());
+    expect(result.styles.textAlignVertical).toBe("TOP");
+    expect(result.styles.textAutoResize).toBe("WIDTH_AND_HEIGHT");
+  });
+
   it("handles regular font name", async () => {
     const node = {
       fontName: { family: "Inter", style: "Regular" },
